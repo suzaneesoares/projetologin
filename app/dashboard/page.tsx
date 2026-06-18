@@ -1,18 +1,14 @@
 'use client';
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Cookies from "js-cookie"; // Importamos a biblioteca
+import Cookies from "js-cookie";
 import { useProdutos } from "../hooks/useProduto";
-import Navbar from "../components/Navbar";
+import NavBar from "../components/Navbar";
 
 export default function Dashboard() {
     const router = useRouter();
     const [name, setName] = useState("");
-    const {
-        produtos, loading, listarProdutos, salvar, excluir, prepararEdicao,
-        nome, setNome, descricao, setDescricao, preco, setPreco, url, setUrl,
-        editandoId, limparFormulario
-    } = useProdutos();
+    const { produtos, loading, listarProdutos, excluir } = useProdutos();
 
     useEffect(() => {
         listarProdutos();
@@ -22,22 +18,15 @@ export default function Dashboard() {
         const userName = Cookies.get("userName");
 
         if (userName) {
-            setNome(userName);
+            setName(userName);
         } else {
-            // Caso o cookie suma por algum motivo, volta para o login
             router.push("/");
         }
     }, [router]);
 
-    function logout() {
-        Cookies.remove("logged");
-        Cookies.remove("userName");
-        router.push("/");
-    }
-
     return (
         <div>
-            <Navbar />
+            <NavBar />
             <div className="login-card" style={{ width: '100%', padding: '60px' }}>
                 <h2>Produtos Cadastrados</h2>
                 {loading ? <p>Carregando...</p> : (
@@ -46,6 +35,7 @@ export default function Dashboard() {
                             <tr style={{ borderBottom: '2px solid #eee' }}>
                                 <th style={{ textAlign: 'left', padding: '10px' }}>Nome</th>
                                 <th style={{ textAlign: 'left', padding: '10px' }}>Preço</th>
+                                <th style={{ textAlign: 'center', padding: '10px' }}>Estoque</th>
                                 <th style={{ textAlign: 'center', padding: '10px' }}>Ações</th>
                             </tr>
                         </thead>
@@ -54,8 +44,30 @@ export default function Dashboard() {
                                 <tr key={p.id} style={{ borderBottom: '1px solid #eee' }}>
                                     <td style={{ padding: '10px' }}>{p.nome}</td>
                                     <td style={{ padding: '10px' }}>R$ {(Number(p.preco) || 0).toFixed(2)}</td>
+                                    <td style={{ padding: '10px', textAlign: 'center', fontWeight: 'bold' }}>
+                                        {p.estoque ? p.estoque.quantidade : 0} unid.
+                                    </td>
                                     <td style={{ padding: '10px', textAlign: 'center' }}>
-                                        <button onClick={() => prepararEdicao(p)}
+                                        <button
+                                            onClick={() => {
+                                                if (p.estoque?.id) {
+                                                    router.push(`/dashboard/estoque/${p.estoque.id}`);
+                                                } else {
+                                                    router.push(`/dashboard/estoque/novo?produtoId=${p.id}`);
+                                                }
+                                            }}
+                                            style={{
+                                                marginRight: '10px',
+                                                color: '#28a745',
+                                                background: 'none',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                fontWeight: 'bold'
+                                            }}
+                                        >
+                                            Alterar Estoque
+                                        </button>
+                                        <button onClick={() => router.push(`/dashboard/produtos/${p.id}`)}
                                             style={{ marginRight: '10px', color: '#007bff', background: 'none', border: 'none', cursor: 'pointer' }}>
                                             Editar
                                         </button>
@@ -70,6 +82,6 @@ export default function Dashboard() {
                     </table>
                 )}
             </div>
-        </div>
+        </div >
     );
 }
